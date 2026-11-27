@@ -64,12 +64,15 @@ class StashUnitHelperInfoBox extends OverlayPanel
 			.leftColor(ColorScheme.LIGHT_GRAY_COLOR)
 			.leftFont(FontManager.getRunescapeBoldFont())
 			.build());
+		// Colour carries the status; only items still to fetch say where they are.
 		for (NeededItem item : items)
 		{
+			OwnedItems.Where where = item.getWhere();
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left(item.getName())
-				.right(item.getWhere().getLabel())
-				.rightColor(item.getWhere().getColor())
+				.leftColor(where.getColor())
+				.right(where == OwnedItems.Where.CARRIED ? "" : where.getLabel())
+				.rightColor(where.getColor())
 				.build());
 		}
 	}
