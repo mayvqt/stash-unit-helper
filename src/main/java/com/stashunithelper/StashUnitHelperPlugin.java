@@ -360,6 +360,7 @@ public class StashUnitHelperPlugin extends Plugin
 			return;
 		}
 		ownedCache = null;
+		refreshTarget();
 		updatePanel();
 	}
 
@@ -379,6 +380,7 @@ public class StashUnitHelperPlugin extends Plugin
 	{
 		if (event.getSkill() == Skill.CONSTRUCTION)
 		{
+			refreshTarget();
 			updatePanel();
 		}
 	}
@@ -391,6 +393,7 @@ public class StashUnitHelperPlugin extends Plugin
 		{
 			clientThread.invokeLater(() ->
 			{
+				refreshTarget();
 				updateHintArrow();
 				updateBankFilter();
 				updatePanel();
@@ -557,6 +560,23 @@ public class StashUnitHelperPlugin extends Plugin
 		updateHintArrow();
 		updateBankFilter();
 		updatePanel();
+	}
+
+	/**
+	 * Re-plans the current unit's trip from what the player owns now, so items withdrawn after it was picked
+	 * add the fill to a build trip and clear "not ready".
+	 */
+	private void refreshTarget()
+	{
+		if (target == null)
+		{
+			return;
+		}
+		StashState state = state(target.getInfo().getUnit());
+		if (state != null && state != StashState.FILLED)
+		{
+			target = StashPlanner.target(target.getInfo(), state, owned(), options());
+		}
 	}
 
 	private void advance()
