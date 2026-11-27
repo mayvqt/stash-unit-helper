@@ -133,6 +133,8 @@ public class StashUnitHelperPlugin extends Plugin
 	private OwnedItems ownedCache;
 	private boolean pathShown;
 	private boolean hintArrowShown;
+	/** Our filter was shown since the bank last opened; once the player leaves it, it stays off until the next open. */
+	private boolean bankFilterShown;
 	private boolean shortestPathMissing;
 	private String pendingQueryId;
 	private int pendingQueryTick;
@@ -366,6 +368,7 @@ public class StashUnitHelperPlugin extends Plugin
 	{
 		if (event.getGroupId() == InterfaceID.BANKMAIN)
 		{
+			bankFilterShown = false;
 			// Bank Tags sets up its own view when the bank loads; open ours once that's done.
 			clientThread.invokeLater(this::updateBankFilter);
 		}
@@ -383,7 +386,8 @@ public class StashUnitHelperPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (CONFIG_GROUP.equals(event.getGroup()))
+		// Profile-scoped keys are the plugin's own saved data (bank cache, unit states), not settings.
+		if (CONFIG_GROUP.equals(event.getGroup()) && event.getProfile() == null)
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -681,21 +685,34 @@ public class StashUnitHelperPlugin extends Plugin
 		return points;
 	}
 
-	/** While the bank is open, show only the current unit's items, or put the bank back when there's no unit. */
+	/**
+	 * While the bank is open, show only the current unit's items, or put the bank back when there's no unit.
+	 * A player who leaves the filter keeps their tab until the bank is opened again.
+	 */
 	private void updateBankFilter()
 	{
 		if (client.getWidget(InterfaceID.Bankmain.UNIVERSE) == null)
 		{
 			return;
 		}
+		boolean active = BANK_TAG.equals(bankTagsService.getActiveTag());
 		if (target != null && config.filterBank())
 		{
+			if (bankFilterShown && !active)
+			{
+				return;
+			}
 			// Re-opening refreshes the filter after the unit changes.
 			bankTagsService.openBankTag(BANK_TAG, BankTagsService.OPTION_HIDE_TAG_NAME | BankTagsService.OPTION_NO_LAYOUT);
+			bankFilterShown = true;
 		}
-		else if (BANK_TAG.equals(bankTagsService.getActiveTag()))
+		else
 		{
-			bankTagsService.closeBankTag();
+			bankFilterShown = false;
+			if (active)
+			{
+				bankTagsService.closeBankTag();
+			}
 		}
 	}
 
